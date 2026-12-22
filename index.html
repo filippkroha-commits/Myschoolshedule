@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Школьное расписание</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #273549;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --border: #334155;
+      --danger: #ef4444;
+    }
+
+    body.light {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --card-2: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --accent-soft: rgba(2, 132, 199, 0.12);
+      --green: #16a34a;
+      --amber: #d97706;
+      --border: #cbd5e1;
+      --danger: #dc2626;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .app {
+      max-width: 720px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    button, .btn {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: opacity 0.15s, border-color 0.15s;
+    }
+
+    button:hover, .btn:hover { border-color: var(--accent); }
+    button.primary {
+      background: var(--accent);
+      color: #0b1120;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+    button.danger {
+      color: var(--danger);
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+    }
+
+    .widget-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+    .widget-status.lesson { color: var(--green); background: rgba(34, 197, 94, 0.14); }
+    .widget-status.break { color: var(--amber); background: rgba(245, 158, 11, 0.14); }
+
+    .now-title {
+      font-size: 1.55rem;
+      font-weight: 800;
+      margin: 2px 0 6px;
+      line-height: 1.2;
+    }
+    .now-sub {
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin-bottom: 12px;
+    }
+
+    .progress-wrap {
+      height: 8px;
+      background: var(--card-2);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      border-radius: 999px;
+      transition: width 0.5s linear;
+    }
+
+    .next-box {
+      background: var(--card-2);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.92rem;
+    }
+    .next-box span.label { color: var(--muted); font-size: 0.82rem; }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+    .tab {
+      padding: 6px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--muted);
+      font-size: 0.88rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .tab.active {
+      background: var(--accent);
+      color: #0b1120;
+      border-color: var(--accent);
+      font-weight: 700;
+    }
+
+    .lesson-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .lesson-row {
+      display: grid;
+      grid-template-columns: 34px 96px 1fr;
+      gap: 8px;
+      align-items: center;
+    }
+    .lesson-num {
+      font-weight: 700;
+      color: var(--muted);
+      text-align: center;
+      font-size: 0.9rem;
+    }
+    .lesson-time {
+      font-size: 0.82rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    input[type="text"], input[type="time"] {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.92rem;
+      outline: none;
+    }
+    input[type="text"]:focus, input[type="time"]:focus {
+      border-color: var(--accent);
+    }
+
+    .photo-preview {
+      max-width: 100%;
+      max-height: 280px;
+      object-fit: contain;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      cursor: zoom-in;
+      display: none;
+      margin-top: 10px;
+    }
+
+    .muted { color: var(--muted); font-size: 0.85rem; }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal.open { display: flex; }
+    .modal img {
+      max-width: 100%;
+      max-height: 92vh;
+      border-radius: 10px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--accent);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      display: none;
+      z-index: 60;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>📅 Расписание уроков</h1>
+      <div class="row">
+        <button id="themeBtn" title="Сменить тему">🌓 Тема</button>
+        <button id="exportBtn">⬇ Экспорт JSON</button>
+        <label class="btn" style="margin:0;">
+          ⬆ Импорт JSON
+          <input type="file" id="importInput" accept="application/json" hidden />
+        </label>
+      </div>
+    </header>
+
+    <!-- Живой виджет -->
+    <section class="card">
+      <div class="row" style="justify-content:space-between; margin-bottom:6px;">
+        <div id="statusBadge" class="widget-status">Ожидание</div>
+        <div id="clockDisplay" class="muted" style="font-variant-numeric: tabular-nums;">--:--:--</div>
+      </div>
+      <div id="nowTitle" class="now-title">Загрузка...</div>
+      <div id="nowSub" class="now-sub"></div>
+      <div class="progress-wrap"><div id="progressBar" class="progress-bar"></div></div>
+      <div class="next-box">
+        <div>
+          <div class="label">Следующий урок</div>
+          <div id="nextLesson" style="font-weight:700;">—</div>
+        </div>
+        <div id="nextTime" class="muted" style="text-align:right; font-variant-numeric: tabular-nums;"></div>
+      </div>
+
+      <div class="row" style="margin-top:12px;">
+        <label class="muted" style="display:flex; align-items:center; gap:6px;">
+          <input type="checkbox" id="simToggle" /> Проверить время:
+        </label>
+        <input type="time" id="simTime" value="09:00" style="width:auto;" disabled />
+      </div>
+    </section>
+
+    <!-- Редактор расписания -->
+    <section class="card">
+      <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+        <strong>Расписание на неделю</strong>
+        <span class="muted">Сохраняется автоматически</span>
+      </div>
+      <div class="tabs" id="dayTabs"></div>
+      <div class="lesson-list" id="lessonList"></div>
+    </section>
+
+    <!-- Фото расписания -->
+    <section class="card">
+      <div class="row" style="justify-content:space-between;">
+        <strong>Фото расписания (офлайн-копия)</strong>
+        <div class="row">
+          <label class="btn primary" style="margin:0;">
+            📷 Загрузить фото
+            <input type="file" id="photoInput" accept="image/*" hidden />
+          </label>
+          <button id="removePhotoBtn" class="danger" style="display:none;">Удалить</button>
+        </div>
+      </div>
+      <div class="muted" style="margin-top:6px;">
+        Сохраняется локально в памяти браузера — можно открыть и увеличить без интернета.
+      </div>
+      <img id="photoPreview" class="photo-preview" alt="Фото расписания" />
+    </section>
+  </div>
+
+  <div id="photoModal" class="modal">
+    <img id="modalImg" alt="Увеличенное фото" />
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const STORAGE_KEY = "offline_school_schedule_v1";
+
+    const BELLS = [
+      { num: 1, start: "08:00", end: "08:40" },
+      { num: 2, start: "08:50", end: "09:30" },
+      { num: 3, start: "09:45", end: "10:25" },
+      { num: 4, start: "10:40", end: "11:20" },
+      { num: 5, start: "11:35", end: "12:15" },
+      { num: 6, start: "12:25", end: "13:05" },
+      { num: 7, start: "13:30", end: "14:10" },
+      { num: 8, start: "14:25", end: "15:05" }
+    ];
+
+    const DAYS = [
+      { id: 1, name: "Пн" },
+      { id: 2, name: "Вт" },
+      { id: 3, name: "Ср" },
+      { id: 4, name: "Чт" },
+      { id: 5, name: "Пт" },
+      { id: 6, name: "Сб" }
+    ];
+
+    function emptySchedule() {
+      const s = {};
+      DAYS.forEach(d => { s[d.id] = Array(BELLS.length).fill(""); });
+      return s;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return { theme: "dark", schedule: emptySchedule(), photo: "" };
+        const parsed = JSON.parse(raw);
+        return {
+          theme: parsed.theme === "light" ? "light" : "dark",
+          schedule: parsed.schedule && typeof parsed.schedule === "object" ? { ...emptySchedule(), ...parsed.schedule } : emptySchedule(),
+          photo: typeof parsed.photo === "string" ? parsed.photo : ""
+        };
+      } catch {
+        return { theme: "dark", schedule: emptySchedule(), photo: "" };
+      }
+    }
+
+    let state = loadState();
+    let activeDay = new Date().getDay();
+    if (activeDay < 1 || activeDay > 6) activeDay = 1;
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {
+        showToast("Память браузера заполнена (попробуй фото поменьше)");
+      }
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => { t.style.display = "none"; }, 2400);
+    }
+
+    function toMin(hhmm) {
+      const [h, m] = hhmm.split(":").map(Number);
+      return h * 60 + m;
+    }
+
+    function fmtLeft(sec) {
+      if (sec < 0) sec = 0;
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      if (m >= 60) {
+        const h = Math.floor(m / 60);
+        return `${h} ч ${m % 60} мин`;
+      }
+      return `${m} мин ${String(s).padStart(2, "0")} сек`;
+    }
+
+    function applyTheme() {
+      document.body.classList.toggle("light", state.theme === "light");
+    }
+
+    function renderTabs() {
+      const wrap = document.getElementById("dayTabs");
+      wrap.innerHTML = "";
+      DAYS.forEach(d => {
+        const b = document.createElement("button");
+        b.className = "tab" + (d.id === activeDay ? " active" : "");
+        b.textContent = d.name;
+        b.onclick = () => {
+          activeDay = d.id;
+          renderTabs();
+          renderLessons();
+          updateWidget();
+        };
+        wrap.appendChild(b);
+      });
+    }
+
+    function renderLessons() {
+      const list = document.getElementById("lessonList");
+      list.innerHTML = "";
+      const dayArr = state.schedule[activeDay] || Array(BELLS.length).fill("");
+      BELLS.forEach((bell, idx) => {
+        const row = document.createElement("div");
+        row.className = "lesson-row";
+
+        const num = document.createElement("div");
+        num.className = "lesson-num";
+        num.textContent = `${bell.num}`;
+
+        const time = document.createElement("div");
+        time.className = "lesson-time";
+        time.textContent = `${bell.start}–${bell.end}`;
+
+        const input = document.createElement("input");
+        input.type = "text";
+        input.placeholder = `Урок ${bell.num}...`;
+        input.value = dayArr[idx] || "";
+        input.addEventListener("input", () => {
+          if (!state.schedule[activeDay]) state.schedule[activeDay] = Array(BELLS.length).fill("");
+          state.schedule[activeDay][idx] = input.value;
+          saveState();
+          updateWidget();
+        });
+
+        row.append(num, time, input);
+        list.appendChild(row);
+      });
+    }
+
+    function renderPhoto() {
+      const img = document.getElementById("photoPreview");
+      const rm = document.getElementById("removePhotoBtn");
+      if (state.photo) {
+        img.src = state.photo;
+        img.style.display = "block";
+        rm.style.display = "inline-block";
+      } else {
+        img.removeAttribute("src");
+        img.style.display = "none";
+        rm.style.display = "none";
+      }
+    }
+
+    function getCurrentSeconds() {
+      const simOn = document.getElementById("simToggle").checked;
+      if (simOn) {
+        const val = document.getElementById("simTime").value || "08:00";
+        const [h, m] = val.split(":").map(Number);
+        return { sec: h * 3600 + m * 60, label: `${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}:00 (тест)`, day: activeDay };
+      }
+      const now = new Date();
+      return {
+        sec: now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds(),
+        label: now.toLocaleTimeString("ru-RU"),
+        day: now.getDay()
+      };
+    }
+
+    function updateWidget() {
+      const { sec, label, day } = getCurrentSeconds();
+      document.getElementById("clockDisplay").textContent = label;
+
+      const badge = document.getElementById("statusBadge");
+      const title = document.getElementById("nowTitle");
+      const sub = document.getElementById("nowSub");
+      const bar = document.getElementById("progressBar");
+      const nextLessonEl = document.getElementById("nextLesson");
+      const nextTimeEl = document.getElementById("nextTime");
+
+      if (day === 0) {
+        badge.className = "widget-status";
+        badge.textContent = "Воскресенье";
+        title.textContent = "Выходной 🎉";
+        sub.textContent = "Отдыхай перед новой неделей";
+        bar.style.width = "0%";
+        nextLessonEl.textContent = "Уроков нет";
+        nextTimeEl.textContent = "";
+        return;
+      }
+
+      const lessons = state.schedule[day] || [];
+      const firstStart = toMin(BELLS[0].start) * 60;
+      const lastEnd = toMin(BELLS[BELLS.length - 1].end) * 60;
+
+      const getName = (i) => {
+        const n = (lessons[i] || "").trim();
+        return n ? n : `Урок ${BELLS[i].num}`;
+      };
+
+      if (sec < firstStart) {
+        badge.className = "widget-status";
+        badge.textContent = "До уроков";
+        title.textContent = "Скоро начало";
+        sub.textContent = `До 1-го урока: ${fmtLeft(firstStart - sec)}`;
+        bar.style.width = "0%";
+        nextLessonEl.textContent = getName(0);
+        nextTimeEl.textContent = `${BELLS[0].start}–${BELLS[0].end}`;
+        return;
+      }
+
+      if (sec >= lastEnd) {
+        badge.className = "widget-status";
+        badge.textContent = "Конец дня";
+        title.textContent = "Уроки закончились";
+        sub.textContent = "Можно отдыхать";
+        bar.style.width = "100%";
+        nextLessonEl.textContent = "—";
+        nextTimeEl.textContent = "";
+        return;
+      }
+
+      for (let i = 0; i < BELLS.length; i++) {
+        const st = toMin(BELLS[i].start) * 60;
+        const en = toMin(BELLS[i].end) * 60;
+
+        if (sec >= st && sec < en) {
+          badge.className = "widget-status lesson";
+          badge.textContent = `Идёт ${BELLS[i].num}-й урок`;
+          title.textContent = getName(i);
+          sub.textContent = `${BELLS[i].start}–${BELLS[i].end} · осталось ${fmtLeft(en - sec)}`;
+          bar.style.width = `${Math.min(100, Math.max(0, ((sec - st) / (en - st)) * 100))}%`;
+
+          if (i + 1 < BELLS.length) {
+            nextLessonEl.textContent = getName(i + 1);
+            nextTimeEl.textContent = `${BELLS[i + 1].start}–${BELLS[i + 1].end}`;
+          } else {
+            nextLessonEl.textContent = "Последний урок";
+            nextTimeEl.textContent = "";
+          }
+          return;
+        }
+
+        if (i + 1 < BELLS.length) {
+          const nextSt = toMin(BELLS[i + 1].start) * 60;
+          if (sec >= en && sec < nextSt) {
+            badge.className = "widget-status break";
+            badge.textContent = "Перемена";
+            title.textContent = `Перемена перед ${BELLS[i + 1].num}-м уроком`;
+            sub.textContent = `До звонка: ${fmtLeft(nextSt - sec)}`;
+            bar.style.width = `${Math.min(100, Math.max(0, ((sec - en) / (nextSt - en)) * 100))}%`;
+            nextLessonEl.textContent = getName(i + 1);
+            nextTimeEl.textContent = `${BELLS[i + 1].start}–${BELLS[i + 1].end}`;
+            return;
+          }
+        }
+      }
+    }
+
+    // События
+    document.getElementById("themeBtn").onclick = () => {
+      state.theme = state.theme === "dark" ? "light" : "dark";
+      applyTheme();
+      saveState();
+    };
+
+    document.getElementById("simToggle").onchange = (e) => {
+      document.getElementById("simTime").disabled = !e.target.checked;
+      updateWidget();
+    };
+    document.getElementById("simTime").oninput = updateWidget;
+
+    document.getElementById("photoInput").onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        state.photo = reader.result;
+        saveState();
+        renderPhoto();
+        showToast("Фото сохранено");
+      };
+      reader.readAsDataURL(file);
+    };
+
+    document.getElementById("removePhotoBtn").onclick = () => {
+      state.photo = "";
+      saveState();
+      renderPhoto();
+      showToast("Фото удалено");
+    };
+
+    document.getElementById("photoPreview").onclick = () => {
+      if (!state.photo) return;
+      document.getElementById("modalImg").src = state.photo;
+      document.getElementById("photoModal").classList.add("open");
+    };
+    document.getElementById("photoModal").onclick = () => {
+      document.getElementById("photoModal").classList.remove("open");
+    };
+
+    document.getElementById("exportBtn").onclick = () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "schedule-backup.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Копия скачана");
+    };
+
+    document.getElementById("importInput").onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          state = {
+            theme: parsed.theme === "light" ? "light" : "dark",
+            schedule: parsed.schedule && typeof parsed.schedule === "object" ? { ...emptySchedule(), ...parsed.schedule } : emptySchedule(),
+            photo: typeof parsed.photo === "string" ? parsed.photo : ""
+          };
+          saveState();
+          applyTheme();
+          renderLessons();
+          renderPhoto();
+          updateWidget();
+          showToast("Расписание восстановлено");
+        } catch {
+          showToast("Ошибка чтения JSON");
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    };
+
+    applyTheme();
+    renderTabs();
+    renderLessons();
+    renderPhoto();
+    updateWidget();
+    setInterval(updateWidget, 1000);
+  </script>
+</body>
+</html>
